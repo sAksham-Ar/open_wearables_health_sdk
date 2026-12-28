@@ -11,7 +11,7 @@ permissions:
 jobs:
   native-tests:
     name: Test summary transport
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,7 +19,13 @@ jobs:
           ref: 3a219e69704528dd1f519d4e1c3166f41ad0153b
       - name: Run native SDK tests
         run: |
-          xcodebuild -scheme OpenWearablesHealthSDK -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' test CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/native-tests.log" 2>&1 || {
+          simulator=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          runtimes = sorted((r for r in devices if ".iOS-" in r), key=lambda r: tuple(map(int, r.split(".iOS-")[1].split("-"))), reverse=True)
+          print(next(d["udid"] for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")))'
+          )
+          xcodebuild -scheme OpenWearablesHealthSDK -destination "platform=iOS Simulator,id=$simulator" test CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/native-tests.log" 2>&1 || {
             tail -150 "$RUNNER_TEMP/native-tests.log"
             exit 1
           }
@@ -27,7 +33,7 @@ jobs:
   build-ipa:
     needs: native-tests
     name: Build Open Wearables IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
