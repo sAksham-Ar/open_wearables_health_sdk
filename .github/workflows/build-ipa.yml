@@ -11,12 +11,12 @@ permissions:
 jobs:
   native-tests:
     name: Test summary transport
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
           repository: sAksham-Ar/open_wearables_ios_sdk
-          ref: 365d707cb2d67563e84b179a1da78281fd5cc6a5
+          ref: 3a219e69704528dd1f519d4e1c3166f41ad0153b
       - name: Run native SDK tests
         run: |
           xcodebuild -scheme OpenWearablesHealthSDK -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' test CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/native-tests.log" 2>&1 || {
@@ -27,7 +27,7 @@ jobs:
   build-ipa:
     needs: native-tests
     name: Build Open Wearables IPA
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
