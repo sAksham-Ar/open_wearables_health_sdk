@@ -9,16 +9,23 @@ permissions:
   contents: write
 
 jobs:
-  native-tests:
-    name: Test summary transport
-    runs-on: macos-15-intel
+  build-ipa:
+    name: Test SDK and build Open Wearables IPA
+    runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned SDK
+        uses: actions/checkout@v4
         with:
+          path: native-sdk
           repository: sAksham-Ar/open_wearables_ios_sdk
           ref: 3a219e69704528dd1f519d4e1c3166f41ad0153b
       - name: Run native SDK tests
+        working-directory: native-sdk
         run: |
+          xcodebuild -version
           simulator=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
@@ -29,14 +36,6 @@ jobs:
             tail -150 "$RUNNER_TEMP/native-tests.log"
             exit 1
           }
-
-  build-ipa:
-    needs: native-tests
-    name: Build Open Wearables IPA
-    runs-on: macos-15-intel
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -60,17 +59,6 @@ jobs:
           cd example
           flutter analyze
           flutter test test/summary_test.dart
-
-      - name: Select Xcode 16 if present
-        run: |
-          if [ -d "/Applications/Xcode_16.0.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_16.0.app
-          elif [ -d "/Applications/Xcode_16.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_16.app
-          elif [ -d "/Applications/Xcode_16.1.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_16.1.app
-          fi
-          xcodebuild -version
 
       - name: Install CocoaPods
         run: |
